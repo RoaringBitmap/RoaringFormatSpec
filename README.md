@@ -119,6 +119,14 @@ The containers are then stored one after the other.
 - Bitset containers are stored using exactly 8192 bytes (8 KiB) using a bitset serialized with 64-bit words. Thus, for example, if value j is present, then word j/64 (starting at word 0) will have its (j%64) least significant bit set to 1 (starting at bit 0).
 - A run container is serialized as a 16-bit integer indicating the number of runs, followed by a pair of 16-bit values for each run. Runs are non-overlapping and sorted. Thus a run container with x runs will use 2 + 4 x bytes. Each pair of 16-bit values contains the starting index of the run followed by the length of the run minus 1. That is,  we interleave values and lengths, so that if you have the values 11,12,13,14,15, you store that as 11,4 where 4 means that beyond 11 itself, there are  4 contiguous values that follow. Other example: e.g., 1,10, 20,0, 31,2 would be a concise representation of 1, 2, ..., 11, 20, 31, 32, 33
 
+#### Recommended limit on the number of runs
+
+A run container with x runs uses 2 + 4 x bytes, whereas a bitset container always uses 8192 bytes. A run container is therefore no larger than the equivalent bitset container only if it has at most 2047 runs (2 + 4 × 2047 = 8190 bytes); with 2048 runs, it uses 8194 bytes. A container may hold up to 32768 runs (alternating present and absent values), which would take 131074 bytes, sixteen times the size of a bitset container.
+
+Implementations should not produce run containers with more than 2047 runs. When an operation (such as adding or removing a value) would leave a run container with more than 2047 runs, implementations should convert it to an array container (if its cardinality is at most 4096) or to a bitset container. More generally, a run container is only worthwhile if it is no larger than both the bitset container (8192 bytes) and the array container (2 c bytes for cardinality c) holding the same values.
+
+This is a recommendation for writers. The format itself allows any number of runs, so readers must still accept run containers with more than 2047 runs.
+
 ## Worked example
 
 Consider the set made of the values 5, 10 and 1000, together with all 100 values in [131072, 131172), that is, from 2 × 65536 to 2 × 65536 + 99. The first three values share the key 0 and form an array container. The other values share the key 2 and form a run container made of a single run. With run containers, we use the SERIAL_COOKIE cookie. Since there are only two containers (fewer than NO_OFFSET_THRESHOLD), there is no offset header. The bitmap is serialized in 25 bytes:
