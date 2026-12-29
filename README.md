@@ -158,6 +158,7 @@ At a minimum, all Roaring implementations should be able to parse the two files 
 - Java: https://github.com/RoaringBitmap/RoaringBitmap
 - Go: https://github.com/RoaringBitmap/roaring
 - Rust: https://github.com/RoaringBitmap/roaring-rs
+- JavaScript: https://github.com/RoaringBitmap/jsroaring
 
 
 ## Sample Java source code
